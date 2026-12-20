@@ -8,11 +8,11 @@
 // only when a symbol breaks out of its 12-bar range with healthy
 // momentum, as insurance for a rising final window.
 //
-//   Dip leg: %b (Bollinger 20, 2 sigma) <= -0.05 and Wilder RSI(10) <= 28
+//   Dip leg: %b (Bollinger 20, 2 sigma) <= 0 and Wilder RSI(10) <= 25
 //     -> buy 15% of equity (max 4 dip positions).
 //     Scale-in once (+7.5% of equity) if %b <= -0.3 and RSI(10) <= 22.
-//     Exit the whole position when %b >= 0.6 (snap-back done), at
-//     +1.2% over cost, at -2.0% under cost, or after 18 bars.
+//     Exit the whole position when %b >= 0.75 (snap-back done), at
+//     +3.0% over cost, at -3.0% under cost, or after 40 bars.
 //   Momentum leg: close breaks above the prior 12-bar Donchian high,
 //     the equal-weight index is up >1% over 12 bars, and RSI(10) is
 //     50..75 -> buy 10% of equity (max 2 positions).
@@ -40,13 +40,13 @@ const BB_LEN = 20;
 const BB_SIGMA = 2;
 const RSI_LEN = 10;
 const DON_LEN = 12;
-const DIP_PCTB_MAX = -0.05;
-const DIP_RSI_MAX = 28;
+const DIP_PCTB_MAX = 0;
+const DIP_RSI_MAX = 25;
 const DIP_SIZE_PCT = 150; // 15.0% of equity per dip entry (tenths of a percent)
-const DIP_TAKE_NUM = 1012n; // +1.2% over cost
-const DIP_STOP_NUM = 980n; // -2.0% under cost
-const DIP_EXIT_PCTB = 0.6;
-const DIP_MAX_HOLD = 18;
+const DIP_TAKE_NUM = 1030n; // +3.0% over cost
+const DIP_STOP_NUM = 970n; // -3.0% under cost
+const DIP_EXIT_PCTB = 0.75;
+const DIP_MAX_HOLD = 40;
 const SCALE_PCTB_MAX = -0.3;
 const SCALE_RSI_MAX = 22;
 const SCALE_SIZE_PCT = 75; // 7.5% of equity, tenths of a percent
