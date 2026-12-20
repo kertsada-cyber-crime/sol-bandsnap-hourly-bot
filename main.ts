@@ -8,13 +8,14 @@
 // only when a symbol breaks out of its 12-bar range with healthy
 // momentum, as insurance for a rising final window.
 //
-//   Dip leg: %b (Bollinger 20, 2 sigma) <= 0 and Wilder RSI(10) <= 32
+//   Dip leg: %b (Bollinger 20, 2 sigma) <= -0.05 and Wilder RSI(10) <= 28
 //     -> buy 15% of equity (max 4 dip positions).
-//     Scale-in once (+7.5% of equity) if %b <= -0.2 and RSI(10) <= 25.
-//     Exit the whole position when %b >= 0.75 (snap-back done), at
-//     +1.5% over cost, at -3.0% under cost, or after 24 bars.
-//   Momentum leg: close breaks above the prior 12-bar Donchian high
-//     and RSI(10) is 50..75 -> buy 10% of equity (max 2 positions).
+//     Scale-in once (+7.5% of equity) if %b <= -0.3 and RSI(10) <= 22.
+//     Exit the whole position when %b >= 0.6 (snap-back done), at
+//     +1.2% over cost, at -2.0% under cost, or after 18 bars.
+//   Momentum leg: close breaks above the prior 12-bar Donchian high,
+//     the equal-weight index is up >1% over 12 bars, and RSI(10) is
+//     50..75 -> buy 10% of equity (max 2 positions).
 //     Exit at +2.0%, -2.0%, after 12 bars, or when the close falls
 //     below the Donchian mid.
 //
@@ -39,15 +40,15 @@ const BB_LEN = 20;
 const BB_SIGMA = 2;
 const RSI_LEN = 10;
 const DON_LEN = 12;
-const DIP_PCTB_MAX = 0;
-const DIP_RSI_MAX = 32;
+const DIP_PCTB_MAX = -0.05;
+const DIP_RSI_MAX = 28;
 const DIP_SIZE_PCT = 150; // 15.0% of equity per dip entry (tenths of a percent)
-const DIP_TAKE_NUM = 1015n; // +1.5% over cost
-const DIP_STOP_NUM = 970n; // -3.0% under cost
-const DIP_EXIT_PCTB = 0.75;
-const DIP_MAX_HOLD = 24;
-const SCALE_PCTB_MAX = -0.2;
-const SCALE_RSI_MAX = 25;
+const DIP_TAKE_NUM = 1012n; // +1.2% over cost
+const DIP_STOP_NUM = 980n; // -2.0% under cost
+const DIP_EXIT_PCTB = 0.6;
+const DIP_MAX_HOLD = 18;
+const SCALE_PCTB_MAX = -0.3;
+const SCALE_RSI_MAX = 22;
 const SCALE_SIZE_PCT = 75; // 7.5% of equity, tenths of a percent
 const MOM_RSI_MIN = 50;
 const MOM_RSI_MAX = 75;
@@ -116,6 +117,9 @@ function pctb(closesSoFar: readonly number[]): number | null {
   return (closesSoFar[closesSoFar.length - 1] - lower) / (upper - lower);
 }
 
+/** Equal-weight index (mean of close / first close), one value per batch. */
+const indexSeries: number[] = [];
+
 /** Donchian high/low of the closes before the latest one; null until DON_LEN exist. */
 function donchianPrior(closesSoFar: readonly number[]): { high: number; low: number } | null {
   if (closesSoFar.length < DON_LEN + 1) return null;
@@ -149,12 +153,24 @@ await runBars({
         scaledIn.delete(f.symbol);
       }
     }
-    // Record closes.
+    // Record closes + index.
     for (const { symbol } of state.hello.symbols) {
       const arr = closes.get(symbol) ?? [];
       const p = priceOf(state, symbol);
       if (p !== null) arr.push(p);
       closes.set(symbol, arr);
+    }
+    {
+      let sum = 0;
+      let n = 0;
+      for (const { symbol } of state.hello.symbols) {
+        const arr = closes.get(symbol) ?? [];
+        if (arr.length > 0 && arr[0] !== 0) {
+          sum += arr[arr.length - 1] / arr[0];
+          n++;
+        }
+      }
+      if (n > 0) indexSeries.push(sum / n);
     }
     if (state.warmingUp) return [];
 
@@ -221,8 +237,12 @@ await runBars({
         continue;
       }
       const d = donchianPrior(arr);
+      const idxNow = indexSeries[indexSeries.length - 1] ?? 1;
+      const idxThen = indexSeries.length > 12 ? indexSeries[indexSeries.length - 13] ?? 1 : 1;
+      const indexRising = indexSeries.length > 12 && idxNow > idxThen * 1.01;
       if (
         d !== null &&
+        indexRising &&
         close > d.high &&
         r >= MOM_RSI_MIN &&
         r <= MOM_RSI_MAX &&
