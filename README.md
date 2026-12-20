@@ -26,7 +26,7 @@ node cli/makefun.mjs grade-local --kit . --bot <path-to-this-repo> --driver proc
 
 ## Dev result
 
-(TBD after grading — filled in before submit.)
+Dev window (136 hourly bars, kit grade-local, process driver): net PnL **+$80.99** (+0.81%), 32 trades over 6 symbols, win rate 64.7%, max drawdown 2.54% — vs buy-and-hold −$869.34 (−8.69%) on the same window. Net PnL at 2x fees still +$34.70. Two executions reproduce the action log byte for byte.
 
 ---
 
